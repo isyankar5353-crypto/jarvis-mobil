@@ -27,28 +27,61 @@ class KontrolSayifikasi extends StatefulWidget {
 }
 
 class _KontrolSayifikasiState extends State<KontrolSayifikasi> {
-  // Bilgisayarın yerel IP adresi üzerinden WebSocket bağlantısı
-  final _channel = WebSocketChannel.connect(
-    Uri.parse('ws://192.168.1.101:8765'),
-  );
-  
+  late WebSocketChannel _channel;
+  String _baglantiDurumu = 'Bağlanıyor...';
   String? _base64Image;
 
   @override
   void initState() {
     super.initState();
-    _channel.stream.listen((message) {
-      final data = jsonDecode(message);
-      if (data['type'] == 'screen_data') {
+    _baglantiKur();
+  }
+
+  void _baglantiKur() {
+    try {
+      _channel = WebSocketChannel.connect(
+        Uri.parse('ws://192.168.1.101:8765'),
+      );
+      
+      _channel.stream.listen((message) {
+        final data = jsonDecode(message);
+        if (data['type'] == 'screen_data') {
+          setState(() {
+            _base64Image = data['image'];
+            _baglantiDurumu = 'Bağlandı & Ekran Alındı';
+          });
+        }
+      }, onError: (error) {
         setState(() {
-          _base64Image = data['image'];
+          _baglantiDurumu = 'Bağlantı Hatası: $error';
         });
-      }
-    });
+      }, onDone: () {
+        setState(() {
+          _baglantiDurumu = 'Bağlantı Koptu';
+        });
+      });
+
+      setState(() {
+        _baglantiDurumu = 'Sunucuya Bağlanıldı';
+      });
+    } catch (e) {
+      setState(() {
+        _baglantiDurumu = 'Hata: $e';
+      });
+    }
   }
 
   void _ekranIste() {
-    _channel.sink.add(jsonEncode({"command": "get_screen"}));
+    try {
+      _channel.sink.add(jsonEncode({"command": "get_screen"}));
+      setState(() {
+        _baglantiDurumu = 'Ekran İsteği Gönderildi...';
+      });
+    } catch (e) {
+      setState(() {
+        _baglantiDurumu = 'İstek Gönderilemedi: $e';
+      });
+    }
   }
 
   @override
@@ -57,6 +90,18 @@ class _KontrolSayifikasiState extends State<KontrolSayifikasi> {
       appBar: AppBar(title: const Text('Jarvis Uzaktan Kontrol')),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Text(
+              'Durum: $_baglantiDurumu',
+              style: TextStyle(
+                color: _baglantiDurumu.contains('Hata') || _baglantiDurumu.contains('Koptu')
+                    ? Colors.red
+                    : Colors.greenAccent,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
           Expanded(
             child: Center(
               child: _base64Image == null
