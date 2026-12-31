@@ -178,7 +178,7 @@ class _JarvisAnaSayfaState extends State<JarvisAnaSayfa> {
   }
 
   void _pcKomut(String action, {Map<String, dynamic>? ekstra}) {
-    final veri = {'command': 'pc_action', 'action': action};
+    final Map<String, dynamic> veri = {'command': 'pc_action', 'action': action};
     if (ekstra != null) veri.addAll(ekstra);
     _channel?.sink.add(jsonEncode(veri));
   }
