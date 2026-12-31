@@ -38,7 +38,7 @@ async def handler(websocket):
             print("-> Bilgisayar asistanı bağlantısı koptu!")
 
 async def main():
-    async with websockets.serve(handler, "0.0.0.0", 8765):
+    async with websockets.serve(handler, "0.0.0.0", 8765, max_size=None):
         print("Bulut Köprü Sunucusu 0.0.0.0:8765 portunda dinlemede...")
         await asyncio.Future()
 
