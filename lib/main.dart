@@ -119,7 +119,7 @@ class _JarvisAnaSayfaState extends State<JarvisAnaSayfa> {
             _bagli = false;
             _canliAkis = false;
             _akisTimer?.cancel();
-            _baglantiDurumu = 'Bağlantı Hatası';
+            _baglantiDurumu = 'Hata: $error';
           });
         },
         onDone: () {

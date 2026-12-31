@@ -27,6 +27,21 @@ jobs:
       - name: Create Android Project Files
         run: flutter create . --platforms=android --project-name=jarvis_mobil
 
+      - name: Add Android Internet & Cleartext Permissions
+        run: |
+          python3 - << 'EOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r", encoding="utf-8") as f:
+              s = f.read()
+          if "android.permission.INTERNET" not in s:
+              s = s.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          if "usesCleartextTraffic" not in s:
+              s = s.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(s)
+          print(s)
+          EOF
+
       - name: Install dependencies
         run: flutter pub get
 
