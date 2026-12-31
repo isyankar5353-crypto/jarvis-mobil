@@ -45,6 +45,8 @@ class _JarvisAnaSayfaState extends State<JarvisAnaSayfa> {
   Uint8List? _ekranBytes;
   bool _canliAkis = false;
   Timer? _akisTimer;
+  String _tikModu = 'left'; // left, double, right
+  final GlobalKey _ekranKey = GlobalKey();
 
   // Sohbet verileri
   final List _mesajlar = [];
@@ -175,8 +177,62 @@ class _JarvisAnaSayfaState extends State<JarvisAnaSayfa> {
     _channel!.sink.add(jsonEncode({'command': 'chat', 'text': metin}));
   }
 
-  void _pcKomut(String action) {
-    _channel?.sink.add(jsonEncode({'command': 'pc_action', 'action': action}));
+  void _pcKomut(String action, {Map<String, dynamic>? ekstra}) {
+    final veri = {'command': 'pc_action', 'action': action};
+    if (ekstra != null) veri.addAll(ekstra);
+    _channel?.sink.add(jsonEncode(veri));
+  }
+
+  void _ekranaTikla(TapUpDetails details) {
+    final box = _ekranKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || box.size.width == 0 || box.size.height == 0) return;
+    final x = (details.localPosition.dx / box.size.width).clamp(0.0, 1.0);
+    final y = (details.localPosition.dy / box.size.height).clamp(0.0, 1.0);
+    _pcKomut('click', ekstra: {'x': x, 'y': y, 'mode': _tikModu});
+    // Tıkladıktan hemen sonra ekranı yenile ki sonucu gör
+    Future.delayed(const Duration(milliseconds: 350), _ekranIste);
+  }
+
+  void _klavyeDialog() {
+    final ctrl = TextEditingController();
+    bool enterBas = true;
+    showDialog(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: const Text('PC\'ye Yazı Gönder'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                decoration: const InputDecoration(hintText: 'Bilgisayara yazılacak metin...'),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Yazdıktan sonra Enter\'a bas'),
+                value: enterBas,
+                onChanged: (v) => setDlgState(() => enterBas = v ?? true),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
+            ElevatedButton(
+              onPressed: () {
+                if (ctrl.text.isNotEmpty) {
+                  _pcKomut('type_text', ekstra: {'text': ctrl.text, 'enter': enterBas});
+                  Future.delayed(const Duration(milliseconds: 400), _ekranIste);
+                }
+                Navigator.pop(ctx);
+              },
+              child: const Text('Gönder'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _ipAyarDialog() {
@@ -277,41 +333,83 @@ class _JarvisAnaSayfaState extends State<JarvisAnaSayfa> {
   Widget _ekranSekmesi() {
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ChoiceChip(
+                label: const Text('Sol Tık'),
+                selected: _tikModu == 'left',
+                onSelected: (_) => setState(() => _tikModu = 'left'),
+              ),
+              const SizedBox(width: 6),
+              ChoiceChip(
+                label: const Text('Çift Tık'),
+                selected: _tikModu == 'double',
+                onSelected: (_) => setState(() => _tikModu = 'double'),
+              ),
+              const SizedBox(width: 6),
+              ChoiceChip(
+                label: const Text('Sağ Tık'),
+                selected: _tikModu == 'right',
+                onSelected: (_) => setState(() => _tikModu = 'right'),
+              ),
+            ],
+          ),
+        ),
         Expanded(
           child: Center(
             child: _ekranBytes == null
                 ? const Text('Ekranı görmek için aşağıdaki butona bas.')
                 : InteractiveViewer(
                     minScale: 1.0,
-                    maxScale: 4.0,
-                    child: Image.memory(_ekranBytes!, gaplessPlayback: true),
+                    maxScale: 5.0,
+                    child: GestureDetector(
+                      onTapUp: _ekranaTikla,
+                      child: Image.memory(
+                        _ekranBytes!,
+                        key: _ekranKey,
+                        gaplessPlayback: true,
+                      ),
+                    ),
                   ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
             children: [
               ElevatedButton.icon(
                 onPressed: _ekranIste,
-                icon: const Icon(Icons.camera_alt),
-                label: const Text('Anlık Çek'),
+                icon: const Icon(Icons.camera_alt, size: 18),
+                label: const Text('Çek'),
               ),
               ElevatedButton.icon(
                 onPressed: _canliAkisDegistir,
                 style: ElevatedButton.styleFrom(backgroundColor: _canliAkis ? Colors.red : const Color(0xFF1D4ED8)),
-                icon: Icon(_canliAkis ? Icons.stop : Icons.play_arrow),
-                label: Text(_canliAkis ? 'Akışı Durdur' : 'Canlı Akış'),
+                icon: Icon(_canliAkis ? Icons.stop : Icons.play_arrow, size: 18),
+                label: Text(_canliAkis ? 'Durdur' : 'Canlı'),
+              ),
+              ElevatedButton.icon(
+                onPressed: _klavyeDialog,
+                icon: const Icon(Icons.keyboard, size: 18),
+                label: const Text('Yaz'),
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              TextButton(onPressed: () => _pcKomut('key', ekstra: {'key': 'esc'}), child: const Text('ESC')),
+              TextButton(onPressed: () => _pcKomut('key', ekstra: {'key': 'backspace'}), child: const Text('⌫ Sil')),
+              TextButton(onPressed: () => _pcKomut('key', ekstra: {'key': 'enter'}), child: const Text('↵ Enter')),
               IconButton(onPressed: () => _pcKomut('vol_down'), icon: const Icon(Icons.volume_down)),
               IconButton(onPressed: () => _pcKomut('vol_mute'), icon: const Icon(Icons.volume_off)),
               IconButton(onPressed: () => _pcKomut('vol_up'), icon: const Icon(Icons.volume_up)),
