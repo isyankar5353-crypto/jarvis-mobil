@@ -27,8 +27,9 @@ class KontrolSayifikasi extends StatefulWidget {
 }
 
 class _KontrolSayifikasiState extends State<KontrolSayifikasi> {
+  // Bilgisayarın yerel IP adresi üzerinden WebSocket bağlantısı
   final _channel = WebSocketChannel.connect(
-    Uri.parse('ws://10.0.2.2:8765'), // Test için, bulut IP ile değiştirilecek
+    Uri.parse('ws://192.168.1.101:8765'),
   );
   
   String? _base64Image;
@@ -59,7 +60,7 @@ class _KontrolSayifikasiState extends State<KontrolSayifikasi> {
           Expanded(
             child: Center(
               child: _base64Image == null
-                  ? const Text('Henüz ekran görüntüsü alınmadı.')
+                  ? const Text('Henüz ekran görüntüsü alınmadı.\nCanlı Gör butonuna basın.')
                   : Image.memory(base64Decode(_base64Image!)),
             ),
           ),
