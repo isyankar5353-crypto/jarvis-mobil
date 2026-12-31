@@ -25,7 +25,7 @@ jobs:
           cache: true
 
       - name: Create Android Project Files
-        run: flutter create . --platforms=android --org com.jarvis.mobil
+        run: flutter create . --platforms=android
 
       - name: Install dependencies
         run: flutter pub get
