@@ -47,7 +47,7 @@ class _JarvisAnaSayfaState extends State<JarvisAnaSayfa> {
   Timer? _akisTimer;
 
   // Sohbet verileri
-  final List> _mesajlar = [];
+  final List _mesajlar = [];
   final TextEditingController _mesajCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
   bool _yanitBekleniyor = false;
